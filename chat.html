@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Omni Agent</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0a0a0a;color:#e5e5e5;height:100vh;display:flex;flex-direction:column}
+.header{padding:16px 24px;border-bottom:1px solid #222;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:18px;font-weight:600;background:linear-gradient(135deg,#6366f1,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:#888}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.messages{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.msg{max-width:80%;padding:12px 16px;border-radius:12px;line-height:1.6;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:#6366f1;color:#fff;border-bottom-right-radius:4px}
+.msg.assistant{align-self:flex-start;background:#1a1a2e;border:1px solid #2a2a3e;border-bottom-left-radius:4px}
+.msg.system{align-self:center;background:#1c1c1c;border:1px solid #333;font-size:12px;color:#888;padding:8px 16px}
+.msg.error{align-self:center;background:#2a1015;border:1px solid #5a1520;color:#f87171;padding:8px 16px;font-size:12px}
+.typing{align-self:flex-start;padding:12px 16px;font-size:13px;color:#888}
+.typing span{animation:blink 1.4s infinite;opacity:0}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:0}50%{opacity:1}}
+.input-area{padding:16px 24px;border-top:1px solid #222;display:flex;gap:12px;align-items:flex-end}
+.input-area textarea{flex:1;background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:12px 16px;color:#e5e5e5;font-size:14px;font-family:inherit;resize:none;outline:none;max-height:120px;min-height:44px}
+.input-area textarea:focus{border-color:#6366f1}
+.input-area button{padding:12px 20px;background:#6366f1;color:#fff;border:none;border-radius:12px;cursor:pointer;font-size:14px;font-weight:500;transition:background .2s}
+.input-area button:hover{background:#5558e6}
+.input-area button:disabled{opacity:.5;cursor:not-allowed}
+.voice-btn{background:#1a1a1a!important;border:1px solid #333!important;padding:12px!important;min-width:44px}
+.voice-btn.recording{background:#ef4444!important;border-color:#ef4444!important;animation:pulse 1s infinite}
+.login-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:100}
+.login-box{background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:32px;width:360px}
+.login-box h2{text-align:center;margin-bottom:24px;font-size:20px}
+.login-box input{width:100%;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:#e5e5e5;font-size:14px;margin-bottom:12px;outline:none}
+.login-box input:focus{border-color:#6366f1}
+.login-box button{width:100%;padding:12px;background:#6366f1;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;margin-top:8px}
+.login-box .error{color:#f87171;font-size:12px;text-align:center;margin-top:8px}
+.evolution-bar{padding:8px 24px;background:#111;border-bottom:1px solid #1a1a1a;font-size:11px;color:#555;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="login-overlay" id="loginOverlay">
+<div class="login-box">
+<h2>Omni Agent</h2>
+<input type="email" id="loginEmail" placeholder="Email" value="admin@omni-agent.dev">
+<input type="password" id="loginPass" placeholder="Password" value="Omni2026!">
+<button onclick="doLogin()">Login</button>
+<div class="error" id="loginError"></div>
+</div>
+</div>
+
+<div class="header">
+<h1>Omni Agent</h1>
+<div class="status"><div class="status-dot"></div><span id="statusText">Connected</span></div>
+</div>
+<div class="evolution-bar">
+<span id="evoStatus">Evolution: idle</span>
+<span id="modelStatus">Model: deepseek-v3</span>
+</div>
+<div class="messages" id="messages"></div>
+<div class="input-area">
+<button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice Input">🎤</button>
+<textarea id="userInput" placeholder="Type a message..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+<button id="sendBtn" onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+const API='http://localhost:8001';
+let token=null;
+let threadId=null;
+let isRecording=false;
+
+async function doLogin(){
+  const email=document.getElementById('loginEmail').value;
+  const pass=document.getElementById('loginPass').value;
+  try{
+    const r=await fetch(API+'/api/v1/auth/login/local',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:'username='+encodeURIComponent(email)+'&password='+encodeURIComponent(pass),
+      credentials:'include'
+    });
+    if(r.ok){
+      token=(await r.headers.get('set-cookie'))||'ok';
+      document.getElementById('loginOverlay').style.display='none';
+      addMsg('system','Omni Agent ready. No preset personality. Soul emerges through use.');
+      loadThreads();
+    }else{
+      const d=await r.json();
+      document.getElementById('loginError').textContent=d.detail?.message||'Login failed';
+    }
+  }catch(e){
+    document.getElementById('loginError').textContent='Cannot connect to API';
+  }
+}
+
+async function loadThreads(){
+  try{
+    const r=await fetch(API+'/api/v1/threads',{headers:{'Cookie':document.cookie}});
+    if(r.ok){
+      const d=await r.json();
+      if(d.threads&&d.threads.length>0) threadId=d.threads[0].thread_id;
+    }
+  }catch(e){}
+}
+
+function addMsg(type,text){
+  const d=document.getElementById('messages');
+  const m=document.createElement('div');
+  m.className='msg '+type;
+  m.textContent=text;
+  d.appendChild(m);
+  d.scrollTop=d.scrollHeight;
+}
+
+async function sendMessage(){
+  const input=document.getElementById('userInput');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  addMsg('user',text);
+  
+  const typing=document.createElement('div');
+  typing.className='typing';
+  typing.innerHTML='Thinking<span>.</span><span>.</span><span>.</span>';
+  document.getElementById('messages').appendChild(typing);
+
+  try{
+    if(!threadId){
+      const tr=await fetch(API+'/api/v1/threads',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        credentials:'include',
+        body:JSON.stringify({metadata:{}})
+      });
+      if(tr.ok){const td=await tr.json();threadId=td.thread_id;}
+    }
+    
+    const r=await fetch(API+'/api/v1/runs/stream',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'include',
+      body:JSON.stringify({
+        thread_id:threadId,
+        assistant_id:'omni-agent',
+        input:{messages:[{role:'user',content:text}]},
+        stream_mode:['values']
+      })
+    });
+    
+    typing.remove();
+    
+    if(r.ok){
+      const reader=r.body.getReader();
+      const decoder=new TextDecoder();
+      let buffer='';
+      let assistantMsg='';
+      
+      while(true){
+        const{done,value}=await reader.read();
+        if(done)break;
+        buffer+=decoder.decode(value,{stream:true});
+        const lines=buffer.split('\n');
+        buffer=lines.pop();
+        
+        for(const line of lines){
+          if(line.startsWith('data:')){
+            try{
+              const d=JSON.parse(line.slice(5));
+              if(d.messages){
+                const last=d.messages[d.messages.length-1];
+                if(last&&last.role==='assistant'){
+                  const content=typeof last.content==='string'?last.content:
+                    Array.isArray(last.content)?last.content.map(c=>c.text||c.content||'').join(''):'';
+                  if(content&&!assistantMsg){
+                    assistantMsg=content;
+                    addMsg('assistant',content);
+                  }
+                }
+              }
+            }catch(e){}
+          }
+        }
+      }
+      if(!assistantMsg) addMsg('assistant','(no response)');
+    }else{
+      const err=await r.text();
+      addMsg('error','API error: '+r.status);
+    }
+  }catch(e){
+    typing.remove();
+    addMsg('error','Connection failed: '+e.message);
+  }
+}
+
+// Voice
+function toggleVoice(){
+  if(!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window)){
+    addMsg('error','Voice not supported in this browser');
+    return;
+  }
+  const btn=document.getElementById('voiceBtn');
+  if(isRecording){
+    isRecording=false;
+    btn.classList.remove('recording');
+    if(window._recognition) window._recognition.stop();
+    return;
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const rec=new SR();
+  rec.lang='zh-CN';
+  rec.continuous=false;
+  rec.interimResults=false;
+  window._recognition=rec;
+  
+  rec.onresult=(e)=>{
+    const text=e.results[0][0].transcript;
+    document.getElementById('userInput').value=text;
+    isRecording=false;
+    btn.classList.remove('recording');
+  };
+  rec.onerror=()=>{
+    isRecording=false;
+    btn.classList.remove('recording');
+  };
+  rec.onend=()=>{
+    isRecording=false;
+    btn.classList.remove('recording');
+  };
+  
+  isRecording=true;
+  btn.classList.add('recording');
+  rec.start();
+}
+
+// Auto-resize textarea
+document.getElementById('userInput').addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,120)+'px';
+});
+</script>
+</body>
+</html>
