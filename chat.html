@@ -100,6 +100,23 @@ let threadId = null;
 let isSending = false;
 let isRecording = false;
 
+// ============ CSRF ============
+// Double Submit Cookie: 从 cookie 读取 csrf_token 并加到请求头
+function getCsrfToken() {
+  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+async function apiFetch(url, options = {}) {
+  const csrf = getCsrfToken();
+  if (csrf && options.method && ['POST','PUT','DELETE','PATCH'].includes(options.method.toUpperCase())) {
+    options.headers = options.headers || {};
+    options.headers['X-CSRF-Token'] = csrf;
+  }
+  options.credentials = 'include';
+  return fetch(url, options);
+}
+
 // ============ 登录 ============
 async function doLogin() {
   const email = document.getElementById('loginEmail').value;
@@ -140,7 +157,7 @@ async function doLogin() {
 // ============ 线程管理 ============
 async function loadThreads() {
   try {
-    const r = await fetch(BASE + '/api/threads', { credentials: 'include' });
+    const r = await apiFetch(BASE + '/api/threads');
     if (r.ok) {
       const data = await r.json();
       const threads = data.threads || data || [];
@@ -177,7 +194,7 @@ async function switchThread(tid, name) {
   event.target.classList.add('active');
   // 加载历史消息
   try {
-    const r = await fetch(BASE + '/api/threads/' + tid + '/state', { credentials: 'include' });
+    const r = await apiFetch(BASE + '/api/threads/' + tid + '/state');
     if (r.ok) {
       const data = await r.json();
       const values = data.values || data.channel_values || {};
@@ -229,10 +246,9 @@ async function sendMessage() {
   try {
     // 确保 threadId 存在
     if (!threadId) {
-      const tr = await fetch(BASE + '/api/threads', {
+      const tr = await apiFetch(BASE + '/api/threads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ metadata: {} })
       });
       if (tr.ok) {
@@ -243,11 +259,9 @@ async function sendMessage() {
       }
     }
 
-    // 使用 /api/runs/stream (stateless，带 thread_id)
-    const r = await fetch(BASE + '/api/runs/stream', {
+    const r = await apiFetch(BASE + '/api/runs/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({
         assistant_id: 'lead_agent',
         input: { messages: [{ role: 'user', content: text }] },
@@ -370,7 +384,7 @@ document.getElementById('userInput').addEventListener('input', function () {
 // ============ 启动时自动尝试登录 ============
 window.addEventListener('load', () => {
   // 尝试直接访问 API 检查后端是否在线
-  fetch(BASE + '/health', { credentials: 'include' })
+  apiFetch(BASE + '/health')
     .then(r => {
       if (r.ok) {
         document.getElementById('statusDot').classList.remove('offline');
