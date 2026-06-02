@@ -3,110 +3,270 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Omni Agent</title>
+<title>Omni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <style>
+:root {
+  --bg: #050507; --surface: #0e0e12; --surface2: #16161d; --surface3: #1e1e28;
+  --border: #2a2a36; --border2: #3a3a48;
+  --text: #e8e8ec; --text2: #9898a8; --text3: #5c5c6e;
+  --accent: #7c3aed; --accent2: #5b21b6; --accent-soft: rgba(124,58,237,.12);
+  --cyan: #06b6d4; --cyan-soft: rgba(6,182,212,.1);
+  --red: #ef4444; --green: #22c55e; --amber: #f59e0b;
+  --radius: 12px; --radius-sm: 8px;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;background:#0a0a0a;color:#e5e5e5;height:100vh;display:flex;flex-direction:column}
-.header{padding:16px 24px;border-bottom:1px solid #222;display:flex;align-items:center;justify-content:space-between}
-.header h1{font-size:18px;font-weight:600;background:linear-gradient(135deg,#6366f1,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.status{display:flex;align-items:center;gap:8px;font-size:12px;color:#888}
-.status-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
-.status-dot.offline{background:#ef4444;animation:none}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.messages{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
-.msg{max-width:80%;padding:12px 16px;border-radius:12px;line-height:1.6;font-size:14px;white-space:pre-wrap;word-break:break-word}
-.msg.user{align-self:flex-end;background:#6366f1;color:#fff;border-bottom-right-radius:4px}
-.msg.assistant{align-self:flex-start;background:#1a1a2e;border:1px solid #2a2a3e;border-bottom-left-radius:4px}
-.msg.system{align-self:center;background:#1c1c1c;border:1px solid #333;font-size:12px;color:#888;padding:8px 16px;border-radius:20px}
-.msg.error{align-self:center;background:#2a1015;border:1px solid #5a1520;color:#f87171;padding:8px 16px;font-size:12px;border-radius:8px}
-.typing{align-self:flex-start;padding:12px 16px;font-size:13px;color:#888}
-.typing span{animation:blink 1.4s infinite;opacity:0}
-.typing span:nth-child(2){animation-delay:.2s}
-.typing span:nth-child(3){animation-delay:.4s}
-@keyframes blink{0%,100%{opacity:0}50%{opacity:1}}
-.input-area{padding:16px 24px;border-top:1px solid #222;display:flex;gap:12px;align-items:flex-end}
-.input-area textarea{flex:1;background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:12px 16px;color:#e5e5e5;font-size:14px;font-family:inherit;resize:none;outline:none;max-height:120px;min-height:44px}
-.input-area textarea:focus{border-color:#6366f1}
-.btn{padding:12px 20px;background:#6366f1;color:#fff;border:none;border-radius:12px;cursor:pointer;font-size:14px;font-weight:500;transition:all .2s}
-.btn:hover{background:#5558e6}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn:active{transform:scale(.97)}
-.voice-btn{background:#1a1a1a!important;border:1px solid #333!important;padding:12px!important;min-width:44px;display:flex;align-items:center;justify-content:center}
-.voice-btn.recording{background:#ef4444!important;border-color:#ef4444!important;animation:pulse 1s infinite}
-.login-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:100}
-.login-box{background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:32px;width:360px}
-.login-box h2{text-align:center;margin-bottom:24px;font-size:20px}
-.login-box input{width:100%;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:#e5e5e5;font-size:14px;margin-bottom:12px;outline:none}
-.login-box input:focus{border-color:#6366f1}
-.login-box button{width:100%;padding:12px;background:#6366f1;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;margin-top:8px}
-.login-box .error{color:#f87171;font-size:12px;text-align:center;margin-top:8px}
-.evo-bar{padding:6px 24px;background:#111;border-bottom:1px solid #1a1a1a;font-size:11px;color:#555;display:flex;justify-content:space-between}
-.thread-list{padding:4px 24px;display:flex;gap:8px;overflow-x:auto;background:#0d0d0d;border-bottom:1px solid #1a1a1a}
-.thread-tab{padding:4px 12px;font-size:11px;border-radius:12px;cursor:pointer;white-space:nowrap;border:1px solid #333;color:#888;background:transparent;transition:all .2s}
-.thread-tab:hover{border-color:#6366f1;color:#ccc}
-.thread-tab.active{background:#6366f1;color:#fff;border-color:#6366f1}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border2)}
+
+/* === LAYOUT === */
+.app{display:flex;height:100vh}
+
+/* === SIDEBAR === */
+.sidebar{width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:all .25s cubic-bezier(.4,0,.2,1)}
+.sidebar.collapsed{width:0;border:none;overflow:hidden}
+.sidebar-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.sidebar-head .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;letter-spacing:-.3px}
+.sidebar-head .brand-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.new-btn{display:flex;align-items:center;gap:6px;width:calc(100% - 24px);margin:10px 12px;padding:8px 12px;background:var(--accent-soft);border:1px solid rgba(124,58,237,.2);border-radius:var(--radius-sm);color:var(--accent);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s}
+.new-btn:hover{background:rgba(124,58,237,.2);border-color:rgba(124,58,237,.4)}
+.thread-list{flex:1;overflow-y:auto;padding:4px 6px}
+.thread-item{padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--text3);transition:all .1s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+.thread-item:hover{background:var(--surface2);color:var(--text2)}
+.thread-item.active{background:var(--accent-soft);color:var(--text);font-weight:500}
+.sidebar-foot{padding:10px 14px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);display:flex;align-items:center;gap:5px}
+.sidebar-foot .dot{width:5px;height:5px;border-radius:50%;background:var(--green);transition:background .3s}
+
+/* === MAIN AREA === */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+
+/* === ORB - Core Visual === */
+.orb-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.orb-container{position:relative;width:180px;height:180px;margin-bottom:32px}
+.orb{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(124,58,237,.35),rgba(6,182,212,.15),rgba(124,58,237,.05));border:1px solid rgba(124,58,237,.2);transition:all .5s cubic-bezier(.4,0,.2,1);position:relative}
+.orb::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(124,58,237,.3),transparent,rgba(6,182,212,.2),transparent);animation:orbRotate 8s linear infinite;opacity:.6;transition:opacity .3s}
+.orb::after{content:'';position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(124,58,237,.15),transparent 70%);animation:orbPulse 3s ease-in-out infinite}
+
+/* States */
+.orb.listening{border-color:var(--cyan);box-shadow:0 0 40px rgba(6,182,212,.2),0 0 80px rgba(6,182,212,.08)}
+.orb.listening::before{background:conic-gradient(from 0deg,transparent,rgba(6,182,212,.5),transparent,rgba(124,58,237,.3),transparent);opacity:1;animation-duration:3s}
+.orb.thinking{border-color:var(--accent);box-shadow:0 0 50px rgba(124,58,237,.25),0 0 100px rgba(124,58,237,.1)}
+.orb.thinking::before{opacity:1;animation-duration:1.5s}
+.orb.thinking::after{animation-duration:1s}
+.orb.speaking{border-color:var(--green);box-shadow:0 0 40px rgba(34,197,94,.15),0 0 80px rgba(34,197,94,.06)}
+.orb.speaking::before{background:conic-gradient(from 0deg,transparent,rgba(34,197,94,.4),transparent,rgba(124,58,237,.2),transparent);animation-duration:4s}
+.orb.error{border-color:var(--red);box-shadow:0 0 30px rgba(239,68,68,.15)}
+
+@keyframes orbRotate{to{transform:rotate(360deg)}}
+@keyframes orbPulse{0%,100%{opacity:.4;transform:scale(.95)}50%{opacity:.8;transform:scale(1.02)}}
+
+/* Orb label */
+.orb-label{text-align:center;font-size:12px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;transition:color .3s}
+.orb-label.listening{color:var(--cyan)}
+.orb-label.thinking{color:var(--accent)}
+.orb-label.speaking{color:var(--green)}
+
+/* Center input (shows when no conversation) */
+.center-input{width:100%;max-width:560px;position:relative}
+.center-input textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:14px 52px 14px 18px;color:var(--text);font-size:14px;font-family:var(--font);resize:none;outline:none;height:52px;line-height:1.5;transition:border-color .2s}
+.center-input textarea:focus{border-color:var(--accent)}
+.center-input textarea::placeholder{color:var(--text3)}
+.center-input .send-btn{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:10px;border:none;background:var(--accent);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:background .15s}
+.center-input .send-btn:hover{background:var(--accent2)}
+.center-input .send-btn:disabled{opacity:.3;cursor:not-allowed}
+.center-input .mic-btn{position:absolute;right:50px;bottom:8px;width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.center-input .mic-btn:hover{background:var(--surface3);color:var(--text)}
+.center-input .mic-btn.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+/* === CONVERSATION VIEW (overlays orb when active) === */
+.conv-view{position:absolute;inset:0;display:none;flex-direction:column}
+.conv-view.active{display:flex}
+.conv-messages{flex:1;overflow-y:auto;padding:16px 0}
+.msg-row{padding:3px 24px;display:flex;gap:10px;animation:msgIn .2s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.msg-row.user{justify-content:flex-end}
+.msg-avatar{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:2px}
+.msg-avatar.ai{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:600}
+.msg-avatar.human{background:var(--surface3);color:var(--text2)}
+.msg-bubble{max-width:640px;padding:9px 14px;border-radius:var(--radius);line-height:1.65;font-size:13.5px;word-break:break-word}
+.msg-row.user .msg-bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg-row.assistant .msg-bubble{background:var(--surface2);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msg-row.system .msg-bubble{background:transparent;color:var(--text3);font-size:11px;text-align:center;max-width:100%;padding:2px}
+.msg-row.error .msg-bubble{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15);color:var(--red);font-size:12px;border-radius:6px;max-width:440px}
+
+/* Markdown in messages */
+.msg-bubble p{margin:.35em 0}
+.msg-bubble p:first-child{margin-top:0}
+.msg-bubble p:last-child{margin-bottom:0}
+.msg-bubble code{font-family:var(--mono);font-size:12px;background:rgba(255,255,255,.05);padding:1px 5px;border-radius:3px}
+.msg-bubble pre{margin:.5em 0;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.msg-bubble pre code{display:block;padding:12px;background:var(--surface)!important;font-size:12px;line-height:1.5;overflow-x:auto}
+.msg-bubble ul,.msg-bubble ol{padding-left:1.3em;margin:.25em 0}
+.msg-bubble li{margin:.15em 0}
+.msg-bubble blockquote{border-left:3px solid var(--accent);padding-left:10px;color:var(--text2);margin:.4em 0}
+.msg-bubble a{color:var(--accent);text-decoration:none}
+.msg-bubble a:hover{text-decoration:underline}
+.msg-bubble h1,.msg-bubble h2,.msg-bubble h3{margin:.5em 0 .25em;font-weight:600;letter-spacing:-.2px}
+.msg-bubble h1{font-size:1.2em}.msg-bubble h2{font-size:1.1em}.msg-bubble h3{font-size:1em}
+.msg-bubble table{border-collapse:collapse;margin:.4em 0;font-size:12px;width:100%}
+.msg-bubble th,.msg-bubble td{border:1px solid var(--border);padding:5px 8px;text-align:left}
+.msg-bubble th{background:var(--surface3);font-weight:500}
+.msg-bubble hr{border:none;border-top:1px solid var(--border);margin:.6em 0}
+
+/* Typing indicator */
+.typing{padding:3px 24px;display:flex;align-items:center;gap:4px;color:var(--text3);font-size:11px}
+.typing .d span{display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--text3);animation:dotPulse 1s infinite}
+.typing .d span:nth-child(2){animation-delay:.12s}
+.typing .d span:nth-child(3){animation-delay:.24s}
+@keyframes dotPulse{0%,60%,100%{opacity:.25}30%{opacity:1}}
+
+/* === CONVERSATION INPUT BAR === */
+.conv-input{padding:10px 20px 14px;border-top:1px solid var(--border);background:rgba(5,5,7,.8);backdrop-filter:blur(16px);display:flex;gap:6px;align-items:flex-end;max-width:720px;margin:0 auto;width:100%}
+.conv-input textarea{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;color:var(--text);font-size:13px;font-family:var(--font);resize:none;outline:none;max-height:120px;min-height:40px;line-height:1.5;transition:border-color .15s}
+.conv-input textarea:focus{border-color:var(--accent)}
+.conv-input textarea::placeholder{color:var(--text3)}
+.conv-input .ib{width:40px;height:40px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s;flex-shrink:0}
+.conv-input .ib:hover{background:var(--surface3);color:var(--text)}
+.conv-input .ib.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.conv-input .ib.primary:hover{background:var(--accent2)}
+.conv-input .ib:disabled{opacity:.3;cursor:not-allowed}
+.conv-input .ib.recording{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;animation:recPulse 1.5s infinite}
+.conv-input .ib.voice-on{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--accent)!important}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.25)}50%{box-shadow:0 0 0 6px rgba(239,68,68,0)}}
+
+/* === TOPBAR (in conversation) === */
+.topbar{padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:rgba(5,5,7,.7);backdrop-filter:blur(12px);font-size:13px}
+.topbar .tb{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .12s}
+.topbar .tb:hover{background:var(--surface3);color:var(--text)}
+.topbar .title{flex:1;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar .badge{font-size:10px;padding:2px 8px;border-radius:12px;background:var(--surface3);color:var(--text3);border:1px solid var(--border)}
+
+/* === LOGIN === */
+.login-overlay{position:fixed;inset:0;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(24px)}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:320px;text-align:center}
+.login-card h2{font-size:18px;font-weight:600;margin-bottom:6px}
+.login-card .sub{font-size:12px;color:var(--text3);margin-bottom:20px}
+.login-card input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:12px;margin-bottom:8px;outline:none;transition:border-color .15s}
+.login-card input:focus{border-color:var(--accent)}
+.login-card button{width:100%;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;margin-top:4px;transition:background .15s}
+.login-card button:hover{background:var(--accent2)}
+.login-card .err{color:var(--red);font-size:11px;margin-top:8px}
+
+/* === RESPONSIVE === */
+@media(max-width:768px){
+  .sidebar{position:fixed;z-index:50;height:100%}
+  .sidebar.collapsed{width:0}
+  .msg-row{padding:3px 10px}
+  .conv-input{padding:8px 10px 10px}
+}
 </style>
 </head>
 <body>
 
-<!-- 登录弹窗 -->
+<!-- Login -->
 <div class="login-overlay" id="loginOverlay">
-<div class="login-box">
-<h2>🔐 Omni Agent</h2>
-<input type="email" id="loginEmail" placeholder="Email" value="admin@omni-agent.dev">
-<input type="password" id="loginPass" placeholder="Password" value="Omni2026!">
-<button onclick="doLogin()">Login</button>
-<div class="error" id="loginError"></div>
+<div class="login-card">
+  <h2>Omni</h2>
+  <div class="sub">Soul grows through use</div>
+  <input type="email" id="loginEmail" placeholder="Email" value="admin@omni-agent.dev">
+  <input type="password" id="loginPass" placeholder="Password" value="Omni2026!">
+  <button onclick="doLogin()">Enter</button>
+  <div class="err" id="loginError"></div>
 </div>
 </div>
 
-<!-- 顶栏 -->
-<div class="header">
-<h1>Omni Agent</h1>
-<div class="status">
-<div class="status-dot" id="statusDot"></div>
-<span id="statusText">Connecting...</span>
-</div>
-</div>
-<div class="evo-bar">
-<span id="evoStatus">Evolution: idle</span>
-<span id="modelStatus">Model: --</span>
+<!-- App -->
+<div class="app">
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <div class="brand"><div class="brand-dot"></div>Omni</div>
+  </div>
+  <button class="new-btn" onclick="newThread()">+ New Session</button>
+  <div class="thread-list" id="threadList"></div>
+  <div class="sidebar-foot"><div class="dot" id="statusDot"></div><span id="statusText">Connecting</span></div>
 </div>
 
-<!-- 对话列表 -->
-<div class="thread-list" id="threadList">
-<button class="thread-tab active" onclick="newThread()">+ New</button>
+<div class="main" id="mainArea">
+
+<!-- IDLE STATE: Orb + center input -->
+<div class="orb-area" id="orbArea">
+  <div class="orb-container">
+    <div class="orb" id="orb"></div>
+  </div>
+  <div class="orb-label" id="orbLabel">STANDBY</div>
+  <div class="center-input" id="centerInput" style="margin-top:20px">
+    <textarea id="idleInput" placeholder="Say something..." rows="1"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendFromIdle()}"></textarea>
+    <button class="mic-btn" id="idleMicBtn" onclick="toggleVoice()" title="Voice">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button class="send-btn" onclick="sendFromIdle()" title="Send">&#10148;</button>
+  </div>
 </div>
 
-<!-- 消息区 -->
-<div class="messages" id="messages"></div>
+<!-- CONVERSATION STATE -->
+<div class="conv-view" id="convView">
+  <div class="topbar">
+    <button class="tb" onclick="toggleSidebar()" title="Sidebar">&#9776;</button>
+    <button class="tb" onclick="backToOrb()" title="Back">&#8592;</button>
+    <span class="title" id="convTitle">Session</span>
+    <span class="badge" id="modelBadge">gpt-5.4</span>
+    <button class="tb" id="convVoiceBtn" onclick="toggleVoice()" title="Voice">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+  </div>
+  <div class="conv-messages" id="convMessages"></div>
+  <div class="conv-input">
+    <textarea id="convInput" placeholder="Message..." rows="1"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+    <button class="ib" id="convMicBtn" onclick="toggleVoice()" title="Voice">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button class="ib primary" id="sendBtn" onclick="sendMessage()" title="Send">&#10148;</button>
+  </div>
+</div>
 
-<!-- 输入区 -->
-<div class="input-area">
-<button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="语音输入 🎤">🎤</button>
-<textarea id="userInput" placeholder="输入消息... (Enter 发送, Shift+Enter 换行)" rows="1"
-  onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
-<button class="btn" id="sendBtn" onclick="sendMessage()">发送</button>
+</div>
 </div>
 
 <script>
-// ============ 配置 ============
-// 同源部署：根路径 / 提供 chat.html，API 在同一 origin
-// 跨源部署：需手动配置后端地址
 const BASE = window.location.origin;
 
-// ============ 状态 ============
+// === Markdown ===
+marked.setOptions({
+  highlight: (code, lang) => {
+    if (lang && hljs.getLanguage(lang)) return hljs.highlight(code, { language: lang }).value;
+    return hljs.highlightAuto(code).value;
+  },
+  breaks: true, gfm: true
+});
+
+// === STATE ===
 let threadId = null;
 let isSending = false;
-let isRecording = false;
+let hasConversation = false;  // switch from orb to conv view
 
-// ============ CSRF ============
-// Double Submit Cookie: 从 cookie 读取 csrf_token 并加到请求头
+// Voice
+let voiceMode = false;
+let isListening = false;
+let isSpeaking = false;
+let recognition = null;
+
+// === CSRF ===
 function getCsrfToken() {
-  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
-  return match ? decodeURIComponent(match[1]) : '';
+  const m = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
+  return m ? decodeURIComponent(m[1]) : '';
 }
-
 async function apiFetch(url, options = {}) {
   const csrf = getCsrfToken();
   if (csrf && options.method && ['POST','PUT','DELETE','PATCH'].includes(options.method.toUpperCase())) {
@@ -117,61 +277,107 @@ async function apiFetch(url, options = {}) {
   return fetch(url, options);
 }
 
-// ============ 登录 ============
+// === ORB STATE ===
+function setOrbState(state) {
+  const orb = document.getElementById('orb');
+  const label = document.getElementById('orbLabel');
+  orb.className = 'orb ' + state;
+  label.className = 'orb-label ' + state;
+  const labels = { '': 'STANDBY', listening: 'LISTENING', thinking: 'PROCESSING', speaking: 'SPEAKING', error: 'ERROR' };
+  label.textContent = labels[state] || 'STANDBY';
+}
+
+// === VIEW SWITCHING ===
+function showConv() {
+  hasConversation = true;
+  document.getElementById('orbArea').style.display = 'none';
+  document.getElementById('convView').classList.add('active');
+}
+function backToOrb() {
+  // Don't destroy conversation, just go back to orb view
+  document.getElementById('orbArea').style.display = 'flex';
+  document.getElementById('convView').classList.remove('active');
+  setOrbState(isListening ? 'listening' : isSpeaking ? 'speaking' : '');
+}
+
+// === LOGIN ===
 async function doLogin() {
   const email = document.getElementById('loginEmail').value;
   const pass = document.getElementById('loginPass').value;
   const errEl = document.getElementById('loginError');
   errEl.textContent = '';
-
   try {
-    // DeerFlow 使用 OAuth2PasswordRequestForm: username + password (form-urlencoded)
     const r = await fetch(BASE + '/api/v1/auth/login/local', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'username=' + encodeURIComponent(email) + '&password=' + encodeURIComponent(pass),
       credentials: 'include'
     });
-
     if (r.ok) {
       document.getElementById('loginOverlay').style.display = 'none';
-      document.getElementById('statusDot').classList.remove('offline');
-      document.getElementById('statusText').textContent = 'Connected';
-      addMsg('system', '🧬 Omni Agent 就绪。没有预设人格。灵魂在使用中自然生长。');
+      document.getElementById('statusDot').style.background = 'var(--green)';
+      document.getElementById('statusText').textContent = 'Online';
       loadThreads();
     } else {
-      let msg = '登录失败';
-      try {
-        const d = await r.json();
-        msg = d.detail?.message || d.detail || msg;
-      } catch {}
+      let msg = 'Login failed';
+      try { const d = await r.json(); msg = d.detail?.message || d.detail || msg; } catch {}
       errEl.textContent = msg;
     }
   } catch (e) {
-    errEl.textContent = '无法连接后端，请确认服务已启动';
-    document.getElementById('statusDot').classList.add('offline');
+    errEl.textContent = 'Cannot connect to backend';
+    document.getElementById('statusDot').style.background = 'var(--red)';
     document.getElementById('statusText').textContent = 'Offline';
   }
 }
 
-// ============ 线程管理 ============
+// Auto-login on page load if credentials are pre-filled
+async function tryAutoLogin() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPass').value;
+  if (email && pass) {
+    try {
+      const r = await fetch(BASE + '/api/v1/auth/login/local', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'username=' + encodeURIComponent(email) + '&password=' + encodeURIComponent(pass),
+        credentials: 'include'
+      });
+      if (r.ok) {
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('statusDot').style.background = 'var(--green)';
+        document.getElementById('statusText').textContent = 'Online';
+        loadThreads();
+        return;
+      }
+    } catch (e) {}
+    document.getElementById('statusDot').style.background = 'var(--red)';
+    document.getElementById('statusText').textContent = 'Offline';
+  }
+}
+
+// === THREADS ===
 async function loadThreads() {
   try {
-    const r = await apiFetch(BASE + '/api/threads');
+    const r = await apiFetch(BASE + '/api/threads/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ limit: 50, offset: 0 })
+    });
     if (r.ok) {
-      const data = await r.json();
-      const threads = data.threads || data || [];
+      const threads = await r.json();
       const list = document.getElementById('threadList');
-      // 保留 "New" 按钮
-      list.innerHTML = '<button class="thread-tab" onclick="newThread()">+ New</button>';
-      threads.slice(0, 20).forEach(t => {
+      list.innerHTML = '';
+      threads.slice(0, 50).forEach(t => {
         const tid = t.thread_id || t.id;
-        const name = t.metadata?.name || tid.slice(0, 8);
-        const btn = document.createElement('button');
-        btn.className = 'thread-tab';
-        btn.textContent = name;
-        btn.onclick = () => switchThread(tid, name);
-        list.appendChild(btn);
+        // Use title from values, or metadata name, or fallback to short id
+        let name = t.values?.title || t.metadata?.name || '';
+        if (!name) name = tid.slice(0, 8) + '...';
+        const item = document.createElement('div');
+        item.className = 'thread-item' + (tid === threadId ? ' active' : '');
+        item.textContent = name;
+        item.dataset.tid = tid;
+        item.onclick = () => switchThread(tid, name);
+        list.appendChild(item);
       });
     }
   } catch (e) { console.warn('loadThreads:', e); }
@@ -179,72 +385,246 @@ async function loadThreads() {
 
 function newThread() {
   threadId = null;
-  document.getElementById('messages').innerHTML = '';
-  addMsg('system', '新对话已创建');
-  // 高亮 New 按钮
-  document.querySelectorAll('.thread-tab').forEach(b => b.classList.remove('active'));
-  document.querySelector('.thread-tab').classList.add('active');
+  hasConversation = false;
+  document.getElementById('convMessages').innerHTML = '';
+  document.getElementById('orbArea').style.display = 'flex';
+  document.getElementById('convView').classList.remove('active');
+  document.querySelectorAll('.thread-item').forEach(i => i.classList.remove('active'));
+  setOrbState('');
+  exitVoice();
 }
 
 async function switchThread(tid, name) {
   threadId = tid;
-  document.getElementById('messages').innerHTML = '';
-  addMsg('system', '切换到: ' + name);
-  document.querySelectorAll('.thread-tab').forEach(b => b.classList.remove('active'));
-  event.target.classList.add('active');
-  // 加载历史消息
+  document.getElementById('convMessages').innerHTML = '';
+  document.querySelectorAll('.thread-item').forEach(i => i.classList.remove('active'));
+  document.querySelector(`.thread-item[data-tid="${tid}"]`)?.classList.add('active');
+  document.getElementById('convTitle').textContent = name;
+  showConv();
+
+  // Use /api/threads/{id}/state endpoint (the only one that exists)
   try {
     const r = await apiFetch(BASE + '/api/threads/' + tid + '/state');
     if (r.ok) {
       const data = await r.json();
-      const values = data.values || data.channel_values || {};
+      const values = data.values || {};
       const messages = values.messages || [];
       messages.forEach(m => {
-        const role = m.role || m.type;
-        const content = typeof m.content === 'string' ? m.content :
-          Array.isArray(m.content) ? m.content.map(c => c.text || c.content || '').join('') : '';
-        if (content) addMsg(role, content);
+        const type = m.type || m.role || '';
+        // Extract content
+        let content = '';
+        if (typeof m.content === 'string') content = m.content;
+        else if (Array.isArray(m.content)) content = m.content.map(c => {
+          if (typeof c === 'string') return c;
+          return c.text || c.content || '';
+        }).join('');
+        else if (m.content && typeof m.content === 'object') content = m.content.content || '';
+
+        // Skip internal/system messages
+        if (type === 'tool') return;
+        if (content.startsWith('<system-reminder>')) return;
+        if (m.additional_kwargs && m.additional_kwargs.hide_from_ui) return;
+        if (!content || !content.trim()) return;
+
+        // Map types to display roles
+        if (type === 'human') {
+          addMsg('user', content);
+        } else if (type === 'ai') {
+          addMsg('assistant', content);
+        }
       });
     }
   } catch (e) { console.warn('load history:', e); }
 }
 
-// ============ 消息 ============
-function addMsg(type, text) {
-  const d = document.getElementById('messages');
-  const m = document.createElement('div');
-  m.className = 'msg ' + type;
-  m.textContent = text;
-  d.appendChild(m);
-  d.scrollTop = d.scrollHeight;
-  return m;
+// === MESSAGES ===
+function addMsg(role, text) {
+  const msgs = document.getElementById('convMessages');
+  const row = document.createElement('div');
+  const isUser = role === 'user' || role === 'human';
+  row.className = 'msg-row ' + (isUser ? 'user' : role === 'system' ? 'system' : role === 'error' ? 'error' : 'assistant');
+  const avatarHTML = isUser ? '' : '<div class="msg-avatar ai">O</div>';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  if (isUser) {
+    bubble.textContent = text;
+    row.appendChild(bubble);
+  } else {
+    try { bubble.innerHTML = marked.parse(text); } catch { bubble.textContent = text; }
+    row.innerHTML = avatarHTML;
+    row.appendChild(bubble);
+    bubble.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+  }
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+  return bubble;
 }
 
-function updateAssistantMsg(el, text) {
-  el.textContent = text;
-  document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+function updateBubble(bubble, text) {
+  try {
+    bubble.innerHTML = marked.parse(text);
+    bubble.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+  } catch { bubble.textContent = text; }
+  const msgs = document.getElementById('convMessages');
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// === TTS ===
+function speak(text) {
+  return new Promise(resolve => {
+    if (!text || !text.trim()) { resolve(); return; }
+    const plain = text
+      .replace(/```[\s\S]*?```/g, '(code block)')
+      .replace(/`[^`]+`/g, m => m.slice(1, -1))
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[#*_~>|]/g, '')
+      .replace(/\n{2,}/g, '. ')
+      .trim();
+    if (!plain) { resolve(); return; }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(plain);
+    utter.lang = 'zh-CN';
+    utter.rate = 1.1;
+    const voices = window.speechSynthesis.getVoices();
+    const zhVoice = voices.find(v => v.lang.startsWith('zh') && v.localService) ||
+                    voices.find(v => v.lang.startsWith('zh')) || null;
+    if (zhVoice) utter.voice = zhVoice;
+    utter.onend = () => { isSpeaking = false; setOrbState(voiceMode ? 'listening' : ''); resolve(); };
+    utter.onerror = () => { isSpeaking = false; resolve(); };
+    isSpeaking = true;
+    setOrbState('speaking');
+    window.speechSynthesis.speak(utter);
+  });
+}
+function stopSpeaking() { window.speechSynthesis.cancel(); isSpeaking = false; }
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+// === STT ===
+function hasSTT() { return 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window; }
+
+function startListening() {
+  if (!hasSTT() || isListening) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'zh-CN';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (e) => {
+    let finalText = '';
+    let interimText = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t;
+      else interimText += t;
+    }
+    if (interimText) {
+      const el = document.getElementById(hasConversation ? 'convInput' : 'idleInput');
+      if (el) el.value = interimText;
+    }
+    if (finalText.trim()) {
+      const el = document.getElementById(hasConversation ? 'convInput' : 'idleInput');
+      if (el) el.value = '';
+      sendVoiceMessage(finalText.trim());
+    }
+  };
+
+  recognition.onerror = (e) => {
+    console.warn('STT error:', e.error);
+    isListening = false;
+    setOrbState(isSpeaking ? 'speaking' : '');
+    if (voiceMode && e.error !== 'not-allowed') {
+      setTimeout(() => { if (voiceMode && !isSending && !isSpeaking) startListening(); }, 600);
+    }
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    setOrbState(isSpeaking ? 'speaking' : '');
+    if (voiceMode && !isSending && !isSpeaking) {
+      setTimeout(() => { if (voiceMode && !isSending && !isSpeaking) startListening(); }, 300);
+    }
+  };
+
+  isListening = true;
+  setOrbState('listening');
+  try { recognition.start(); } catch (e) { console.warn('STT start failed:', e); }
+}
+
+function stopListening() {
+  if (recognition) try { recognition.stop(); } catch {}
+  isListening = false;
+}
+
+// === VOICE MODE ===
+function toggleVoice() {
+  if (!hasSTT()) { alert('Speech recognition requires Chrome or Edge'); return; }
+  voiceMode ? exitVoice() : enterVoice();
+}
+function enterVoice() {
+  voiceMode = true;
+  document.querySelectorAll('.mic-btn,.ib#convMicBtn').forEach(b => b.classList.add('active'));
+  document.getElementById('idleMicBtn')?.classList.add('active');
+  document.getElementById('convMicBtn')?.classList.add('voice-on');
+  if (!isSending && !isSpeaking) startListening();
+}
+function exitVoice() {
+  voiceMode = false;
+  stopListening();
+  stopSpeaking();
+  document.querySelectorAll('.mic-btn,.ib#convMicBtn').forEach(b => b.classList.remove('active','voice-on'));
+  document.getElementById('idleMicBtn')?.classList.remove('active');
+  document.getElementById('convMicBtn')?.classList.remove('voice-on');
+  setOrbState('');
+}
+
+// === SEND ===
+function sendFromIdle() {
+  const input = document.getElementById('idleInput');
+  const text = input.value.trim();
+  if (!text || isSending) return;
+  input.value = '';
+  input.style.height = 'auto';
+  showConv();
+  addMsg('user', text);
+  sendToAPI(text, voiceMode);
+}
+
+function sendVoiceMessage(text) {
+  if (isSending) return;
+  stopListening();
+  if (!hasConversation) showConv();
+  addMsg('user', text);
+  sendToAPI(text, voiceMode);
 }
 
 async function sendMessage() {
   if (isSending) return;
-  const input = document.getElementById('userInput');
+  const input = document.getElementById('convInput');
   const text = input.value.trim();
   if (!text) return;
-
   input.value = '';
   input.style.height = 'auto';
   addMsg('user', text);
+  await sendToAPI(text, voiceMode);
+}
 
-  const typingEl = document.createElement('div');
-  typingEl.className = 'typing';
-  typingEl.innerHTML = '思考中<span>.</span><span>.</span><span>.</span>';
-  document.getElementById('messages').appendChild(typingEl);
+async function sendToAPI(text, shouldSpeak) {
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.innerHTML = '<div class="d"><span></span><span></span><span></span></div>';
+  document.getElementById('convMessages').appendChild(typing);
+  document.getElementById('convMessages').scrollTop = 99999;
 
   isSending = true;
   document.getElementById('sendBtn').disabled = true;
+  setOrbState('thinking');
 
   try {
-    // 确保 threadId 存在
     if (!threadId) {
       const tr = await apiFetch(BASE + '/api/threads', {
         method: 'POST',
@@ -254,8 +634,18 @@ async function sendMessage() {
       if (tr.ok) {
         const td = await tr.json();
         threadId = td.thread_id;
+        // Set initial title from user message
+        const shortTitle = text.slice(0, 30) + (text.length > 30 ? '...' : '');
+        document.getElementById('convTitle').textContent = shortTitle;
+        // Update thread display name
+        apiFetch(BASE + '/api/threads/' + threadId + '/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ values: { title: shortTitle }, as_node: 'user' })
+        }).catch(() => {});
+        loadThreads();
       } else {
-        throw new Error('创建对话失败: ' + tr.status);
+        throw new Error('Create thread failed: ' + tr.status);
       }
     }
 
@@ -265,20 +655,17 @@ async function sendMessage() {
       body: JSON.stringify({
         assistant_id: 'lead_agent',
         input: { messages: [{ role: 'user', content: text }] },
-        config: {
-          configurable: { thread_id: threadId }
-        },
+        config: { configurable: { thread_id: threadId } },
         stream_mode: ['values']
       })
     });
 
-    typingEl.remove();
+    typing.remove();
 
     if (r.ok) {
-      const assistantEl = addMsg('assistant', '');
+      const bubble = addMsg('assistant', '');
       let fullText = '';
-      let lastContent = '';
-
+      let lastAiContent = '';
       const reader = r.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -287,115 +674,94 @@ async function sendMessage() {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-
         const lines = buffer.split('\n');
         buffer = lines.pop() || '';
 
         for (const line of lines) {
           if (!line.startsWith('data:')) continue;
           const payload = line.slice(5).trim();
-          if (!payload || payload === '[done]') continue;
-
+          if (!payload || payload === 'null' || payload === '[done]') continue;
           try {
             const d = JSON.parse(payload);
-            // DeerFlow streaming format: {messages: [...]}
             const messages = d.messages || [];
-            if (messages.length > 0) {
-              const last = messages[messages.length - 1];
-              if (last.role === 'assistant' || last.type === 'ai') {
-                const content = typeof last.content === 'string' ? last.content :
-                  Array.isArray(last.content) ? last.content.map(c => c.text || c.content || '').join('') : '';
-                if (content && content !== lastContent) {
+            // Find the LAST ai message that is not hidden
+            for (let i = messages.length - 1; i >= 0; i--) {
+              const m = messages[i];
+              // Skip messages marked as hidden (system-reminder, etc.)
+              if (m.additional_kwargs && m.additional_kwargs.hide_from_ui) continue;
+              if (m.type === 'ai' && m.content && typeof m.content === 'string' && m.content.trim()) {
+                const content = m.content;
+                if (content !== lastAiContent) {
                   fullText = content;
-                  lastContent = content;
-                  updateAssistantMsg(assistantEl, fullText);
+                  lastAiContent = content;
+                  updateBubble(bubble, fullText);
                 }
+                break;
               }
             }
-          } catch (e) { /* skip non-JSON */ }
+          } catch (e) {}
         }
       }
 
-      if (!fullText) {
-        updateAssistantMsg(assistantEl, '(无响应)');
+      if (!fullText) updateBubble(bubble, '(no response)');
+      setOrbState('');
+      // Refresh thread list (title may have been auto-generated by backend)
+      loadThreads();
+
+      if (shouldSpeak && fullText) {
+        await speak(fullText);
+        if (voiceMode) setTimeout(() => { if (voiceMode && !isSending) startListening(); }, 200);
       }
     } else {
-      const errText = await r.text().catch(() => '');
-      addMsg('error', 'API 错误 ' + r.status + ': ' + errText.slice(0, 200));
+      let errDetail = '';
+      try {
+        const errJson = await r.json();
+        errDetail = errJson.detail?.message || errJson.detail || JSON.stringify(errJson).slice(0, 200);
+      } catch { errDetail = 'HTTP ' + r.status; }
+      // Show user-friendly error
+      if (errDetail.includes('temporarily unavailable') || errDetail.includes('LLM provider')) {
+        addMsg('error', 'Model service is temporarily unavailable. Please wait and try again.');
+      } else {
+        addMsg('error', 'Error: ' + errDetail);
+      }
+      setOrbState('error');
     }
   } catch (e) {
-    typingEl.remove();
-    addMsg('error', '连接失败: ' + e.message);
+    typing.remove();
+    addMsg('error', 'Connection failed: ' + e.message);
+    setOrbState('error');
   } finally {
     isSending = false;
     document.getElementById('sendBtn').disabled = false;
+    if (voiceMode && !isSpeaking) {
+      setTimeout(() => { if (voiceMode && !isSending && !isSpeaking) startListening(); }, 300);
+    }
   }
 }
 
-// ============ 语音 ============
-function toggleVoice() {
-  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-    addMsg('error', '当前浏览器不支持语音输入，请使用 Chrome/Edge');
-    return;
-  }
-
-  const btn = document.getElementById('voiceBtn');
-
-  if (isRecording) {
-    isRecording = false;
-    btn.classList.remove('recording');
-    if (window._recognition) window._recognition.stop();
-    return;
-  }
-
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const rec = new SR();
-  rec.lang = 'zh-CN';
-  rec.continuous = false;
-  rec.interimResults = false;
-  window._recognition = rec;
-
-  rec.onresult = (e) => {
-    const text = e.results[0][0].transcript;
-    document.getElementById('userInput').value = text;
-    isRecording = false;
-    btn.classList.remove('recording');
-  };
-  rec.onerror = () => {
-    isRecording = false;
-    btn.classList.remove('recording');
-  };
-  rec.onend = () => {
-    isRecording = false;
-    btn.classList.remove('recording');
-  };
-
-  isRecording = true;
-  btn.classList.add('recording');
-  rec.start();
-}
-
-// ============ 文本框自适应 ============
-document.getElementById('userInput').addEventListener('input', function () {
-  this.style.height = 'auto';
-  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+// === Textarea auto-resize ===
+document.querySelectorAll('textarea').forEach(el => {
+  el.addEventListener('input', function () {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+  });
 });
 
-// ============ 启动时自动尝试登录 ============
+// === Sidebar toggle ===
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+// === Init ===
 window.addEventListener('load', () => {
-  // 尝试直接访问 API 检查后端是否在线
   apiFetch(BASE + '/health')
     .then(r => {
-      if (r.ok) {
-        document.getElementById('statusDot').classList.remove('offline');
-        document.getElementById('statusText').textContent = 'Online';
-      } else {
-        document.getElementById('statusDot').classList.add('offline');
-        document.getElementById('statusText').textContent = 'Error';
-      }
+      document.getElementById('statusDot').style.background = r.ok ? 'var(--green)' : 'var(--red)';
+      document.getElementById('statusText').textContent = r.ok ? 'Online' : 'Error';
+      if (r.ok) tryAutoLogin();
     })
     .catch(() => {
-      document.getElementById('statusDot').classList.add('offline');
+      document.getElementById('statusDot').style.background = 'var(--red)';
       document.getElementById('statusText').textContent = 'Offline';
     });
 });

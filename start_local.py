@@ -54,4 +54,4 @@ if __name__ == "__main__":
     print(f"  API:    http://localhost:{port}/health")
     print(f"  Docs:   http://localhost:{port}/docs")
     print(f"{'='*50}\n")
-    uvicorn.run(app, host=host, port=port)
+    uvicorn.run(app, host=host, port=port, log_level="info")

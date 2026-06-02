@@ -1,6 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/bytedance/deer-flow/main/backend/packages/harness/deerflow/config/extensions_config_schema.json",
-  "mcpServers": {},
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest", "--browser", "chrome", "--caps", "core,vision,network,storage,pdf"]
+    }
+  },
   "skills_state": {
     "evolution-engine": "active",
     "voice-interaction": "active"
