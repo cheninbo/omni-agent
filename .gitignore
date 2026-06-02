@@ -19,14 +19,19 @@ __pycache__/
 # Virtual environments
 .venv
 venv/
+.uv-cache/
 
-# Environment variables
+# Environment variables (keep .env.example, ignore local .env)
 .env
+!.env.example
 
-# Configuration files
+# Config with sensitive API keys (use config.yaml.example as template)
 config.yaml
-mcp_config.json
+!config.yaml.example
+
+# Extensions config may contain API keys
 extensions_config.json
+!extensions_config.json.example
 
 # IDE
 .idea/
@@ -37,7 +42,6 @@ coverage.xml
 coverage/
 .deer-flow/
 .claude/
-skills/custom/*
 logs/
 log/
 debug.log
@@ -58,5 +62,6 @@ config.yaml.bak
 .playwright-mcp
 /frontend/test-results/
 /frontend/playwright-report/
+/frontend/node_modules/
 .gstack/
 .worktrees

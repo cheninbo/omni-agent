@@ -27,6 +27,7 @@ _PUBLIC_PATH_PREFIXES: tuple[str, ...] = (
     "/docs",
     "/redoc",
     "/openapi.json",
+    "/static",
 )
 
 # Exact auth paths that are public (login/register/status check).
@@ -43,6 +44,9 @@ _PUBLIC_EXACT_PATHS: frozenset[str] = frozenset(
 
 
 def _is_public(path: str) -> bool:
+    # Root path is always public (redirect to chat UI)
+    if path == "/" or path == "":
+        return True
     stripped = path.rstrip("/")
     if stripped in _PUBLIC_EXACT_PATHS:
         return True

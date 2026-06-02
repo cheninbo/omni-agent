@@ -1,11 +1,15 @@
+# Omni-Agent Docker Compose
+# 适用于国内网络环境
+# 用法: docker compose -f docker-compose.omni.yaml up -d
+
 services:
-  omni-agent:
+  gateway:
     build:
       context: .
       dockerfile: Dockerfile.gateway
-    container_name: omni-agent
+    container_name: omni-agent-gateway
     ports:
-      - "2026:8001"
+      - "8001:8001"
     volumes:
       - ./config.yaml:/app/backend/config.yaml:ro
       - ./extensions_config.json:/app/backend/extensions_config.json:ro
@@ -17,7 +21,31 @@ services:
       - DEER_FLOW_CONFIG_PATH=/app/backend/config.yaml
       - DEER_FLOW_EXTENSIONS_CONFIG_PATH=/app/backend/extensions_config.json
       - DEER_FLOW_SKILLS_PATH=/app/skills
+      - DEER_FLOW_REPO_ROOT=/app
+      - DEER_FLOW_HOST_BASE_DIR=.deer-flow
+      - DEER_FLOW_HOST_SKILLS_PATH=./skills
+      - DEER_FLOW_SANDBOX_HOST=host.docker.internal
+      - DEER_FLOW_CHANNELS_LANGGRAPH_URL=http://gateway:8001/api
+      - DEER_FLOW_CHANNELS_GATEWAY_URL=http://gateway:8001
       - TZ=Asia/Shanghai
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 轻量前端 (chat.html 通过 nginx 提供静态服务)
+  web:
+    image: nginx:alpine
+    container_name: omni-agent-web
+    ports:
+      - "2026:80"
+    volumes:
+      - ./chat.html:/usr/share/nginx/html/index.html:ro
+      - ./docker/nginx-chat.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - gateway
     restart: unless-stopped

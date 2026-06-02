@@ -1,7 +1,5 @@
 #!/bin/bash
-# Omni-Agent 部署验证脚本
-# 检查系统能否成功部署并运行
-
+# verify-deploy.sh - 部署验证脚本
 set -e
 
 echo "========================================="
@@ -9,109 +7,102 @@ echo "  Omni-Agent 部署验证"
 echo "========================================="
 echo ""
 
-# 1. System checks
-echo "[1/7] 系统环境检查..."
-HAS_DOCKER=$(docker --version 2>/dev/null && echo "yes" || echo "no")
-HAS_COMPOSE=$(docker compose version 2>/dev/null && echo "yes" || echo "no")
-HAS_PYTHON=$(python3 --version 2>/dev/null && echo "yes" || echo "no")
-HAS_MAKE=$(make --version 2>/dev/null | head -1 && echo "yes" || echo "no")
+PASS=0
+WARN=0
+FAIL=0
 
-echo "  Docker:        $HAS_DOCKER"
-echo "  Docker Compose: $HAS_COMPOSE"
-echo "  Python:         $HAS_PYTHON"
-echo "  Make:           $HAS_MAKE"
-
-if [ "$HAS_DOCKER" = "no" ]; then
-    echo "  [FAIL] Docker 未安装"
-    exit 1
-fi
-
-# 2. Config check
-echo ""
-echo "[2/7] 配置文件检查..."
-FILES_OK=0
-for f in config.yaml extensions_config.json .env; do
-    if [ -f "$f" ]; then
-        echo "  [OK] $f"
-        FILES_OK=$((FILES_OK+1))
+check() {
+    local label="$1" ok="$2"
+    if [ "$ok" = "yes" ]; then
+        echo "  [OK] $label"
+        PASS=$((PASS+1))
     else
-        echo "  [MISS] $f"
+        echo "  [FAIL] $label"
+        FAIL=$((FAIL+1))
     fi
-done
+}
 
-# 3. Skill check
+warn() {
+    local label="$1" ok="$2"
+    if [ "$ok" = "yes" ]; then
+        echo "  [OK] $label"
+        PASS=$((PASS+1))
+    else
+        echo "  [WARN] $label"
+        WARN=$((WARN+1))
+    fi
+}
+
+# 1. 系统环境
+echo "[1/7] 系统环境"
+check "Python 3.12+" "$(python3 --version 2>/dev/null | grep -q '3.1[2-9]' && echo yes || echo no)"
+warn "Docker" "$(docker --version &>/dev/null && echo yes || echo no)"
+warn "Docker Compose" "$(docker compose version &>/dev/null && echo yes || echo no)"
 echo ""
-echo "[3/7] 技能文件检查..."
+
+# 2. 配置文件
+echo "[2/7] 配置文件"
+check "config.yaml" "$([ -f config.yaml ] && echo yes || echo no)"
+check "extensions_config.json" "$([ -f extensions_config.json ] && echo yes || echo no)"
+warn ".env" "$([ -f .env ] && echo yes || echo no)"
+echo ""
+
+# 3. 技能
+echo "[3/7] 自定义技能"
 SKILL_COUNT=$(find skills/custom -name "SKILL.md" 2>/dev/null | wc -l)
 echo "  自定义技能: $SKILL_COUNT 个"
-find skills/custom -name "SKILL.md" 2>/dev/null | while read f; do
+for f in $(find skills/custom -name "SKILL.md" 2>/dev/null); do
     name=$(basename $(dirname "$f"))
-    size=$(wc -c < "$f")
-    echo "    - $name ($size bytes)"
+    echo "    - $name"
 done
-
-# 4. Docker network check
+check "至少 1 个自定义技能" "$([ $SKILL_COUNT -ge 1 ] && echo yes || echo no)"
 echo ""
-echo "[4/7] Docker 网络检查..."
-SUBNET=$(docker network ls --filter name=sub2api -q 2>/dev/null | head -1)
-SUBNET_ALL=$(docker network ls 2>/dev/null | grep -c "" || echo "0")
-echo "  sub2api 网络: ${SUBNET:-不存在}"
-echo "  总网络数: $SUBNET_ALL"
 
-# 5. sub2api connectivity
+# 4. 后端依赖
+echo "[4/7] 后端依赖"
+check "backend/.venv" "$([ -d backend/.venv ] && echo yes || echo no)"
+check "backend/uv.lock" "$([ -f backend/uv.lock ] && echo yes || echo no)"
+check "backend/packages/harness" "$([ -d backend/packages/harness ] && echo yes || echo no)"
 echo ""
-echo "[5/7] sub2api 连通性检查..."
+
+# 5. sub2api 连通性
+echo "[5/7] 模型网关 (sub2api)"
 SUB2API=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:41808/ 2>/dev/null || echo "000")
 if [ "$SUB2API" != "000" ]; then
     echo "  [OK] sub2api 可访问 (HTTP $SUB2API)"
+    PASS=$((PASS+1))
 else
-    echo "  [WARN] sub2api 不可达 — 部署后模型调用会失败"
+    echo "  [WARN] sub2api 不可达 — 模型调用会失败"
+    WARN=$((WARN+1))
 fi
-
-# 6. Build dry-run (check Dockerfiles)
 echo ""
-echo "[6/7] Dockerfile 完整性检查..."
-for df in docker/Dockerfile.* backend/Dockerfile frontend/Dockerfile; do
-    if [ -f "$df" ]; then
-        echo "  [OK] $df"
-    fi
-done
-if [ -f "docker/docker-compose.yaml" ]; then
-    echo "  [OK] docker/docker-compose.yaml"
-fi
 
-# 7. Resource check
-echo ""
-echo "[7/7] 资源检查..."
-if [ "$OS" = "Windows_NT" ] || [ -d "/mnt/c" ]; then
-    # Windows/WSL
-    echo "  平台: Windows"
+# 6. Gateway 连通性
+echo "[6/7] Gateway 服务"
+GW=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8001/health 2>/dev/null || echo "000")
+if [ "$GW" = "200" ]; then
+    echo "  [OK] Gateway 正在运行"
+    PASS=$((PASS+1))
 else
-    echo "  平台: Linux/Mac"
+    echo "  [INFO] Gateway 未运行 (需先启动)"
 fi
-FREE_DISK=$(df -h . 2>/dev/null | tail -1 | awk '{print $4}' || echo "?")
-echo "  可用磁盘: $FREE_DISK"
-
-# Summary
 echo ""
+
+# 7. 数据目录
+echo "[7/7] 数据目录"
+check ".deer-flow/data" "$([ -d .deer-flow/data ] && echo yes || echo no)"
+echo ""
+
+# 总结
 echo "========================================="
-echo "  验证结果"
+echo "  验证结果: 通过=$PASS 警告=$WARN 失败=$FAIL"
 echo "========================================="
-PASS=0
-WARN=0
-[ "$HAS_DOCKER" = "yes" ] && PASS=$((PASS+1)) || WARN=$((WARN+1))
-[ "$HAS_COMPOSE" = "yes" ] && PASS=$((PASS+1)) || WARN=$((WARN+1))
-[ $FILES_OK -ge 3 ] && PASS=$((PASS+1)) || WARN=$((WARN+1))
-[ $SKILL_COUNT -ge 4 ] && PASS=$((PASS+1)) || WARN=$((WARN+1))
-[ "$SUB2API" != "000" ] && PASS=$((PASS+1)) || WARN=$((WARN+1))
 
-echo "  通过: $PASS  警告: $WARN"
-echo ""
-if [ $WARN -eq 0 ]; then
-    echo "  可以部署。执行:"
-    echo "    cd omni-agent"
-    echo "    docker compose -f docker/docker-compose.yaml build"
-    echo "    docker compose -f docker/docker-compose.yaml up -d"
+if [ $FAIL -gt 0 ]; then
+    echo "  有 $FAIL 个失败项，需要修复后才能部署"
+    exit 1
+elif [ $WARN -gt 0 ]; then
+    echo "  有 $WARN 个警告，可以部署但建议解决"
 else
-    echo "  有 $WARN 个警告，建议先解决再部署"
+    echo "  全部通过，可以部署！"
 fi

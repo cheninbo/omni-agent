@@ -1,73 +1,100 @@
-# Omni-Agent 全能助手
+# Omni Agent 全能助手
 
-基于 **DeerFlow 2.0** 底座 + **SkillOpt 风格自我进化引擎** 的纯粹 AI 助手。
+基于 **DeerFlow 2.0** (bytedance/deer-flow) + **SkillOpt 自我进化引擎** 的纯粹 AI 助手。
 
-无预设人格。灵魂在使用中自然生长。
+**无预设人格。灵魂在使用中自然生长。**
+
+## 快速部署
+
+### 本地部署 (Python venv)
+
+```bash
+git clone https://github.com/cheninbo/omni-agent.git
+cd omni-agent
+mkdir -p .deer-flow/data
+cd backend && pip install uv && uv sync --no-dev && cd ..
+export DEER_FLOW_PROJECT_ROOT=$(pwd)
+export DEER_FLOW_HOME=$(pwd)/.deer-flow
+export DEER_FLOW_CONFIG_PATH=$(pwd)/config.yaml
+export DEER_FLOW_EXTENSIONS_CONFIG_PATH=$(pwd)/extensions_config.json
+export DEER_FLOW_SKILLS_PATH=$(pwd)/skills
+cd backend && PYTHONPATH=. uv run uvicorn app.gateway.app:app --host 0.0.0.0 --port 8001
+```
+
+### Docker 部署
+
+```bash
+git clone https://github.com/cheninbo/omni-agent.git
+cd omni-agent
+mkdir -p .deer-flow/data
+docker compose -f docker-compose.omni.yaml up -d --build
+```
+
+### 服务器一键部署
+
+```bash
+bash <(curl -s https://raw.githubusercontent.com/cheninbo/omni-agent/main/quick-deploy.sh)
+```
+
+## 首次使用
+
+```bash
+# 创建管理员
+curl -X POST http://localhost:8001/api/v1/auth/setup \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@omni-agent.dev","password":"Omni2026!","name":"Admin"}'
+```
+
+## 端口
+
+| 端口 | 服务 |
+|------|------|
+| 8001 | Gateway API |
+| 2026 | Web UI (Docker) |
+| 41808 | sub2api 模型网关 |
 
 ## 架构
 
 ```
-输入层 (Telegram/微信/Web/CLI/API)
-  └─ 消息网关 · 意图路由
-      └─ DeerFlow 2.0 编排底座
-          ├─ Lead Agent（任务拆解 + 派发）
-          ├─ Sandbox（Docker 隔离执行）
-          ├─ Sub-Agents（并行执行）
-          │
-          └─ 自我进化引擎
-              ├─ RESEARCH → 自主发现新知识
-              │    └─ GitHub/papers/forums → 筛选 → 提取
-              ├─ ROLLOUT → REFLECT → EDIT → GATE
-              ├─ 文本学习率 · 拒绝编辑缓冲区
-              └─ 零部署开销 (best_skill.md)
+输入层 (Web/API/Telegram/微信)
+  └─ DeerFlow 2.0 编排底座
+      ├─ Lead Agent（任务拆解 + 派发）
+      ├─ Sandbox（本地安全执行）
+      ├─ Sub-Agents（并行）
+      └─ 自我进化引擎
+          ├─ RESEARCH → 自主发现新知识
+          ├─ ROLLOUT → REFLECT → EDIT → GATE
+          ├─ 多算法: SkillOpt / TextGrad / MIPRO / AFlow
+          └─ 版本快照 + 自动回滚
 ```
 
-## 核心能力
+## 自定义技能
 
-| 能力 | 实现 |
+| 技能 | 说明 |
 |------|------|
-| 编排底座 | DeerFlow 2.0 (bytedance/deer-flow) |
-| 自我进化 | SkillOpt + EvoAgentX 多算法训练循环 |
-| 自主研究 | 定期扫描 GitHub/论文/论坛，发现并吸收新知识 |
-| 语音交互 | STT → agent → TTS，边说边听 |
-| 长期记忆 | 记忆合成 + 去重 |
-| 自我审视 | self-reflection 质量评分 → 进化反馈 |
-| 多平台 | Telegram/微信/Web/CLI/API |
-| 安全执行 | Docker 沙箱隔离 |
-| 回滚保护 | 版本快照 + 自动回滚 + 退化检测 |
-| 定时调度 | 每 6h 自主研究，每 24h 自我反思 |
-| 部署验证 | verify-deploy.sh 一键检查 |
-| 模型后端 | sub2api 网关 (port 41808) |
-
-## 自定义技能 (2)
-
-- `evolution-engine` — 全部进化能力合一： RESEARCH → ROLLOUT → REFLECT → EDIT → GATE → SAFETY → MEMORY，4 种算法自适应
-- `voice-interaction` — 语音交互：STT → think → TTS
+| `evolution-engine` | 7 步进化循环: RESEARCH→ROLLOUT→REFLECT→EDIT→GATE→SAFETY→MEMORY |
+| `voice-interaction` | 语音交互: STT→agent→TTS |
 
 ## 灵魂哲学
 
 不预设。不扮演。不设限。
 
-它自己去看 GitHub Trending，发现 oh-my-pi 的 Hashline 编辑比现有方案好 10 倍 → 自己学 → 自己改。它自己去 arXiv 搜论文，发现新的记忆架构 → 自己判断是否值得采纳 → 自己升级 memory-synthesis。它不是被教出来的，是自己长出来的。
+它自己去看 GitHub Trending，发现更好的方案 → 自己学 → 自己改。它自己去 arXiv 搜论文，发现新架构 → 自己判断 → 自己升级。
 
 **灵魂 = 探索过的路径 + 验证通过的改进 + 与用户的每一次交互。**
 
-## 自主研究能力
+## 文件说明
 
-每 6 小时自动：
-1. 扫描 GitHub Trending / arXiv / Hacker News
-2. 筛选与自身能力相关的新项目/论文
-3. 深度阅读源码和架构
-4. 提取可用的改进方案
-5. 提交给进化引擎验证
-6. 验证通过的 → 自动吸收，成为自身的一部分
-
-## 部署
-
-```bash
-cd omni-agent
-docker compose -f docker/docker-compose.yaml up -d
-```
+| 文件 | 说明 |
+|------|------|
+| `config.yaml` | 主配置（模型、沙箱、技能等） |
+| `extensions_config.json` | MCP 服务器和技能状态 |
+| `chat.html` | 轻量聊天 UI（语音 + 文字） |
+| `Dockerfile.gateway` | 网关 Docker 镜像（国内镜像源） |
+| `docker-compose.omni.yaml` | Docker Compose（gateway + web） |
+| `quick-deploy.sh` | 服务器一键部署 |
+| `verify-deploy.sh` | 部署验证 |
+| `LOCAL-DEPLOY.md` | 详细部署文档 |
 
 ## 模型后端
 

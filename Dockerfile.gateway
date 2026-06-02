@@ -1,15 +1,36 @@
-FROM python:3.12-slim-bookworm
+# Omni-Agent Gateway Dockerfile
+# 适用于国内网络环境的简化构建，不依赖 ghcr.io
 
+FROM python:3.12-slim-bookworm AS builder
+
+# 使用清华镜像源
 RUN pip install uv --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 WORKDIR /app
 
-ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8
+# 先复制依赖声明文件以利用缓存
+COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./backend/
+COPY backend/packages/harness/pyproject.toml ./backend/packages/harness/
 
+# 安装依赖
+RUN cd backend && UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple uv sync --no-dev --no-install-project
+
+# 复制完整源码
 COPY backend ./backend
 
-RUN cd backend && uv sync --no-dev
+# 重新安装项目本身
+RUN cd backend && UV_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple uv sync --no-dev
+
+# ── Runtime ──────────────────────────────────────────────────────────────────
+FROM python:3.12-slim-bookworm
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONIOENCODING=utf-8
+
+WORKDIR /app
+
+# 从 builder 复制完整的虚拟环境
+COPY --from=builder /app/backend ./backend
 
 EXPOSE 8001
 
-CMD ["sh", "-c", "cd /app/backend && PYTHONPATH=. uv run --no-sync uvicorn app.gateway.app:app --host 0.0.0.0 --port 8001"]
+CMD ["sh", "-c", "cd /app/backend && PYTHONPATH=. .venv/bin/python -m uvicorn app.gateway.app:app --host 0.0.0.0 --port 8001"]
