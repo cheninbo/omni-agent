@@ -1,0 +1,23 @@
+services:
+  omni-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: omni-agent
+    ports:
+      - "2026:8001"
+    volumes:
+      - ./config.yaml:/app/backend/config.yaml:ro
+      - ./extensions_config.json:/app/backend/extensions_config.json:ro
+      - ./skills:/app/skills:ro
+      - ./.deer-flow:/app/backend/.deer-flow
+    environment:
+      - DEER_FLOW_PROJECT_ROOT=/app
+      - DEER_FLOW_HOME=/app/backend/.deer-flow
+      - DEER_FLOW_CONFIG_PATH=/app/backend/config.yaml
+      - DEER_FLOW_EXTENSIONS_CONFIG_PATH=/app/backend/extensions_config.json
+      - DEER_FLOW_SKILLS_PATH=/app/skills
+      - TZ=Asia/Shanghai
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
