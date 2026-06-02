@@ -1,0 +1,154 @@
+config_version: 11
+
+log_level: info
+
+token_usage:
+  enabled: true
+
+# ============================================================================
+# Models - 通过 sub2api 模型网关
+# ============================================================================
+models:
+  # OpenAI via sub2api (Responses API)
+  - name: gpt-5-codex
+    display_name: GPT-5 Codex (sub2api)
+    use: langchain_openai:ChatOpenAI
+    model: gpt-5-codex
+    api_key: sk-omni-agent
+    base_url: http://host.docker.internal:41808/v1
+    request_timeout: 600.0
+    max_retries: 2
+    max_tokens: 16384
+    temperature: 0.7
+    supports_thinking: true
+    supports_vision: true
+    when_thinking_enabled:
+      extra_body:
+        thinking:
+          type: enabled
+    when_thinking_disabled:
+      extra_body:
+        thinking:
+          type: disabled
+
+  - name: gpt-5
+    display_name: GPT-5 (sub2api)
+    use: langchain_openai:ChatOpenAI
+    model: gpt-5
+    api_key: sk-omni-agent
+    base_url: http://host.docker.internal:41808/v1
+    request_timeout: 600.0
+    max_retries: 2
+    max_tokens: 8192
+    temperature: 0.7
+    supports_vision: true
+
+  - name: gemini-2.5-pro
+    display_name: Gemini 2.5 Pro (sub2api)
+    use: langchain_openai:ChatOpenAI
+    model: gemini-2.5-pro
+    api_key: sk-omni-agent
+    base_url: http://host.docker.internal:41808/v1
+    request_timeout: 600.0
+    max_retries: 2
+    max_tokens: 16384
+    supports_thinking: true
+    supports_vision: true
+
+# Default model for agent execution
+default_model: gpt-5-codex
+
+# ============================================================================
+# Skill Self-Evolution - 核心：自我进化引擎
+# ============================================================================
+skill_evolution:
+  enabled: true
+  moderation_model_name: null
+
+# ============================================================================
+# Memory System - Hermes 风格跨会话记忆
+# ============================================================================
+memory:
+  enabled: true
+  injection_enabled: true
+  max_injection_tokens: 4000
+  storage_path: memory.json
+  max_facts: 200
+  write_delay_seconds: 15
+  deduplicate: true
+
+summarization:
+  enabled: true
+  trigger_threshold_tokens: 64000
+  keep_recent_turns: 6
+  summary_model: gpt-5
+
+# ============================================================================
+# Sandbox - 安全隔离执行
+# ============================================================================
+sandbox:
+  use: deerflow.sandbox.local:LocalSandboxProvider
+  allow_host_bash: true
+
+# ============================================================================
+# Skills - 技能系统
+# ============================================================================
+skills:
+  container_path: /mnt/skills
+  auto_discover: true
+  progressive_loading: true
+  use: deerflow.skills.storage.local_skill_storage:LocalSkillStorage
+
+# ============================================================================
+# Subagents Configuration
+# ============================================================================
+subagents:
+  max_time_minutes: 30
+  max_turns: 50
+  parallel_limit: 6
+  isolated_context: true
+
+# ============================================================================
+# Subagents Model Overrides
+# ============================================================================
+subagent_model_overrides:
+  coder: gpt-5-codex
+  researcher: gemini-2.5-pro
+  reviewer: gpt-5
+
+# ============================================================================
+# Channels - 多平台消息接入
+# ============================================================================
+channels:
+  web:
+    enabled: true
+    port: 8001
+  telegram:
+    enabled: false
+  wechat:
+    enabled: false
+
+# ============================================================================
+# Database
+# ============================================================================
+database:
+  type: sqlite
+  sqlite_path: .deer-flow/data/deerflow.db
+
+# ============================================================================
+# Tool Configuration
+# ============================================================================
+# ============================================================================
+# Title Generation
+# ============================================================================
+title:
+  enabled: true
+  model: gpt-5
+
+# ============================================================================
+# Loop Detection - 防止死循环
+# ============================================================================
+loop_detection:
+  enabled: true
+  max_repeated_actions: 5
+  cooldown_seconds: 300
